@@ -54,13 +54,13 @@ if ($tema === 'Todos' && isset($noticia['title'])) {
 
 $cat_pretty = ($tema !== 'Todos') ? $tema : (($publico !== 'Todos') ? $publico : (isset($categoria_map[$noticia['categoria']]) ? $categoria_map[$noticia['categoria']] : 'Institucional'));
 
-// Formatear el contenido del body (soporte para HTML rico con imágenes y texto plano clásico)
+// Formatear el contenido del body (soporte para HTML rico con imágenes, videos y texto plano clásico)
 $body_html = '';
 if (isset($noticia['body'])) {
     $body_raw = $noticia['body'];
     // Detectar si el contenido contiene etiquetas HTML (generadas por el editor Quill)
-    if (preg_match('/<(p|img|div|h[1-6]|ul|ol|li|blockquote|strong|em|br|a)[^>]*>/i', $body_raw)) {
-        // Es HTML rico: normalizar rutas relativas de imágenes
+    if (preg_match('/<(p|img|div|h[1-6]|ul|ol|li|blockquote|strong|em|br|a|iframe|video|figure)[^>]*>/i', $body_raw)) {
+        // Es HTML rico: normalizar rutas relativas de imágenes y videos
         $body_html = str_replace('../assets/', 'assets/', $body_raw);
         $body_html = str_replace('../Assets/', 'assets/', $body_html);
     } else {
@@ -159,6 +159,27 @@ if (isset($noticia['body'])) {
             border-radius: var(--border-radius-md);
             margin: 2rem auto;
             display: block;
+            box-shadow: var(--shadow-md);
+        }
+        .article-body iframe,
+        .article-body iframe.ql-video {
+            width: 100%;
+            aspect-ratio: 16 / 9;
+            height: auto;
+            border-radius: var(--border-radius-md);
+            margin: 2rem auto;
+            display: block;
+            border: none;
+            box-shadow: var(--shadow-md);
+        }
+        .article-body video {
+            width: 100%;
+            max-width: 100%;
+            max-height: 540px;
+            border-radius: var(--border-radius-md);
+            margin: 2rem auto;
+            display: block;
+            background-color: #000000;
             box-shadow: var(--shadow-md);
         }
         .article-body h2, .article-body h3, .article-body h4 {

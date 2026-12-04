@@ -133,6 +133,56 @@ if ($is_logged) {
         }
     }
 
+    // AJAX: Subir video insertado en el cuerpo de la novedad
+    if (isset($_GET['action']) && $_GET['action'] === 'upload_inline_video' && $_SERVER['REQUEST_METHOD'] === 'POST') {
+        header('Content-Type: application/json; charset=utf-8');
+        $max_upload_str = ini_get('upload_max_filesize');
+        $max_post_str = ini_get('post_max_size');
+
+        // Detectar si el archivo excedió post_max_size (PHP vacía $_FILES y $_POST)
+        if (empty($_FILES) && empty($_POST) && isset($_SERVER['CONTENT_LENGTH']) && (int)$_SERVER['CONTENT_LENGTH'] > 0) {
+            echo json_encode(['success' => false, 'error' => "El video supera el tamaño máximo permitido por el servidor (límite: {$max_post_str}). Podés comprimirlo o subirlo a YouTube/Google Drive y pegar el enlace."]);
+            exit;
+        }
+
+        if (!isset($_FILES['video'])) {
+            echo json_encode(['success' => false, 'error' => 'No se recibió ningún archivo de video.']);
+            exit;
+        }
+
+        $upload_err = $_FILES['video']['error'];
+        if ($upload_err !== UPLOAD_ERR_OK) {
+            if ($upload_err === UPLOAD_ERR_INI_SIZE || $upload_err === UPLOAD_ERR_FORM_SIZE) {
+                echo json_encode(['success' => false, 'error' => "El video supera el tamaño máximo permitido por el servidor ({$max_upload_str}). Te recomendamos subirlo a YouTube o Google Drive y pegar el enlace."]);
+            } else {
+                echo json_encode(['success' => false, 'error' => 'Ocurrió un error al subir el video (código ' . $upload_err . ').']);
+            }
+            exit;
+        }
+
+        $ext = strtolower(pathinfo($_FILES['video']['name'], PATHINFO_EXTENSION));
+        $permitidas = ['mp4', 'webm', 'ogg', 'mov', 'm4v'];
+        if (!in_array($ext, $permitidas)) {
+            echo json_encode(['success' => false, 'error' => 'Formato de video no permitido. Solo se aceptan MP4, WebM, OGG, MOV o M4V.']);
+            exit;
+        }
+
+        $slug_clean = preg_replace('/[^a-zA-Z0-9]+/', '_', strtolower(pathinfo($_FILES['video']['name'], PATHINFO_FILENAME)));
+        $nombre_vid = 'video_' . date('Ymd_His') . '_' . substr($slug_clean, 0, 20) . '.' . $ext;
+        $destino_vid = $assets_dir . '/' . $nombre_vid;
+
+        if (move_uploaded_file($_FILES['video']['tmp_name'], $destino_vid)) {
+            echo json_encode([
+                'success' => true,
+                'url' => 'assets/' . $nombre_vid
+            ]);
+            exit;
+        } else {
+            echo json_encode(['success' => false, 'error' => 'No se pudo guardar el video en el servidor. Verifica permisos de la carpeta assets.']);
+            exit;
+        }
+    }
+
     // Eliminar noticia
     if (isset($_GET['action']) && $_GET['action'] === 'delete' && isset($_GET['id'])) {
         $del_id = basename($_GET['id']);
@@ -680,6 +730,158 @@ if ($is_logged) {
             display: block;
             box-shadow: 0 3px 10px rgba(0,0,0,0.1);
         }
+
+        .ql-editor iframe.ql-video {
+            width: 100%;
+            aspect-ratio: 16 / 9;
+            height: auto;
+            min-height: 320px;
+            border-radius: 8px;
+            margin: 1.25rem auto;
+            display: block;
+            border: none;
+            box-shadow: 0 3px 10px rgba(0,0,0,0.12);
+        }
+
+        .ql-editor video,
+        .ql-editor video.ql-html5-video {
+            width: 100%;
+            max-width: 100%;
+            max-height: 460px;
+            border-radius: 8px;
+            margin: 1.25rem auto;
+            display: block;
+            background: #000000;
+            box-shadow: 0 3px 10px rgba(0,0,0,0.12);
+        }
+
+        /* Modal para insertar video */
+        .video-modal-overlay {
+            display: none;
+            position: fixed;
+            inset: 0;
+            background: rgba(15, 23, 42, 0.6);
+            backdrop-filter: blur(2px);
+            z-index: 9999;
+            align-items: center;
+            justify-content: center;
+            padding: 1rem;
+        }
+
+        .video-modal-overlay.open {
+            display: flex;
+        }
+
+        .video-modal {
+            background: #ffffff;
+            border-radius: 14px;
+            max-width: 540px;
+            width: 100%;
+            box-shadow: 0 20px 50px rgba(0, 0, 0, 0.25);
+            overflow: hidden;
+            animation: modalFadeIn 0.2s ease;
+        }
+
+        @keyframes modalFadeIn {
+            from { opacity: 0; transform: translateY(10px) scale(0.98); }
+            to { opacity: 1; transform: translateY(0) scale(1); }
+        }
+
+        .video-modal-header {
+            padding: 1.15rem 1.5rem;
+            border-bottom: 1px solid var(--color-border);
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            background: #f8fafc;
+        }
+
+        .video-modal-title {
+            font-size: 1.05rem;
+            font-weight: 700;
+            color: var(--color-primary);
+        }
+
+        .video-modal-close {
+            background: none;
+            border: none;
+            font-size: 1.4rem;
+            color: var(--color-text-muted);
+            cursor: pointer;
+            line-height: 1;
+            padding: 0.2rem 0.4rem;
+            border-radius: 6px;
+        }
+
+        .video-modal-close:hover {
+            background: #e2e8f0;
+            color: var(--color-text-dark);
+        }
+
+        .video-modal-tabs {
+            display: flex;
+            border-bottom: 1px solid var(--color-border);
+            background: #ffffff;
+        }
+
+        .video-tab-btn {
+            flex: 1;
+            padding: 0.85rem 1rem;
+            border: none;
+            background: transparent;
+            font-family: inherit;
+            font-size: 0.9rem;
+            font-weight: 600;
+            color: var(--color-text-muted);
+            cursor: pointer;
+            border-bottom: 2.5px solid transparent;
+            transition: all 0.2s ease;
+        }
+
+        .video-tab-btn.active {
+            color: var(--color-primary);
+            border-bottom-color: var(--color-primary);
+            background: #f0f9ff;
+        }
+
+        .video-modal-body {
+            padding: 1.5rem;
+        }
+
+        .video-tab-pane {
+            display: none;
+        }
+
+        .video-tab-pane.active {
+            display: block;
+        }
+
+        .upload-progress-wrap {
+            display: none;
+            margin-top: 1rem;
+        }
+
+        .upload-progress-bar-bg {
+            width: 100%;
+            height: 10px;
+            background: #e2e8f0;
+            border-radius: 999px;
+            overflow: hidden;
+        }
+
+        .upload-progress-bar-fill {
+            height: 100%;
+            width: 0%;
+            background: linear-gradient(90deg, var(--color-primary), var(--color-secondary));
+            transition: width 0.15s ease;
+        }
+
+        .upload-progress-text {
+            font-size: 0.82rem;
+            color: var(--color-primary);
+            font-weight: 600;
+            margin-top: 0.4rem;
+        }
     </style>
 </head>
 <body>
@@ -824,15 +1026,20 @@ if ($is_logged) {
                         <?php endif; ?>
                     </div>
 
-                    <!-- CUERPO DE LA NOVEDAD CON QUILL EDITOR E IMÁGENES -->
+                    <!-- CUERPO DE LA NOVEDAD CON QUILL EDITOR, IMÁGENES Y VIDEOS -->
                     <div class="form-group">
                         <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 0.5rem; flex-wrap: wrap; gap: 0.5rem;">
                             <label class="form-label" style="margin-bottom: 0;">
                                 Contenido / Cuerpo de la Novedad *
                             </label>
-                            <button type="button" class="btn btn-outline btn-sm" id="btn-insert-image" style="color: var(--color-primary); border-color: var(--color-primary); background: #f0f9ff; font-weight: 700;">
-                                📷 Insertar Imagen en el texto
-                            </button>
+                            <div style="display: flex; gap: 0.5rem; flex-wrap: wrap;">
+                                <button type="button" class="btn btn-outline btn-sm" id="btn-insert-image" style="color: var(--color-primary); border-color: var(--color-primary); background: #f0f9ff; font-weight: 700;">
+                                    📷 Insertar Imagen
+                                </button>
+                                <button type="button" class="btn btn-outline btn-sm" id="btn-insert-video" style="color: #0f766e; border-color: #0f766e; background: #f0fdfa; font-weight: 700;">
+                                    🎬 Insertar Video
+                                </button>
+                            </div>
                         </div>
                         
                         <div id="editor-container">
@@ -844,7 +1051,7 @@ if ($is_logged) {
                         </div>
                         <input type="hidden" name="body" id="body-hidden-input">
                         <small style="display: block; margin-top: 0.5rem; color: var(--color-text-muted);">
-                            💡 <strong>Tip:</strong> Podés usar el botón <strong>📷 Insertar Imagen</strong> o el icono de imagen en la barra superior para colocar fotos en cualquier parte de la noticia. También podés formatear títulos, listas, negritas y enlaces.
+                            💡 <strong>Tip:</strong> Podés usar los botones <strong>📷 Insertar Imagen</strong> o <strong>🎬 Insertar Video</strong> (desde YouTube, Vimeo, Google Drive o subiendo un archivo MP4/WebM) para enriquecer la noticia en cualquier parte del texto.
                         </small>
                     </div>
 
@@ -937,7 +1144,82 @@ if ($is_logged) {
             Facultad de Ciencias del Ambiente y la Salud &bull; Universidad Nacional del Comahue &bull; Panel de Gestión Directa
         </footer>
 
+        <!-- MODAL PARA INSERTAR VIDEO -->
+        <div class="video-modal-overlay" id="video-modal" role="dialog" aria-modal="true" aria-labelledby="video-modal-title">
+            <div class="video-modal">
+                <div class="video-modal-header">
+                    <span class="video-modal-title" id="video-modal-title">🎬 Insertar Video en la Novedad</span>
+                    <button type="button" class="video-modal-close" id="video-modal-close" title="Cerrar">&times;</button>
+                </div>
+                <div class="video-modal-tabs">
+                    <button type="button" class="video-tab-btn active" data-tab="tab-video-url">🔗 Desde Enlace (YouTube / Drive / Vimeo)</button>
+                    <button type="button" class="video-tab-btn" data-tab="tab-video-file">📁 Subir Archivo desde PC</button>
+                </div>
+                <div class="video-modal-body">
+                    <!-- PESTAÑA 1: URL EXTERNA -->
+                    <div class="video-tab-pane active" id="tab-video-url">
+                        <div class="form-group" style="margin-bottom: 0.75rem;">
+                            <label class="form-label" for="video-url-input">Pegá el enlace del video</label>
+                            <input type="url" id="video-url-input" class="form-control" placeholder="https://www.youtube.com/watch?v=... o enlace de Google Drive / Vimeo">
+                            <small style="display: block; margin-top: 0.45rem; color: var(--color-text-muted); line-height: 1.5;">
+                                Soporta enlaces de <strong>YouTube</strong> (videos y Shorts), <strong>Vimeo</strong>, <strong>Google Drive</strong> (con permiso público) o enlaces directos a archivos <strong>.mp4 / .webm</strong>.
+                            </small>
+                        </div>
+                        <div id="video-url-error" style="display:none; color: #dc2626; font-size: 0.85rem; margin-bottom: 0.75rem; font-weight: 500;"></div>
+                        <div style="display: flex; justify-content: flex-end; gap: 0.75rem; margin-top: 1.25rem;">
+                            <button type="button" class="btn btn-outline btn-sm video-modal-cancel">Cancelar</button>
+                            <button type="button" class="btn btn-primary btn-sm" id="btn-confirm-video-url">Insertar Video</button>
+                        </div>
+                    </div>
+
+                    <!-- PESTAÑA 2: SUBIR ARCHIVO DESDE PC -->
+                    <div class="video-tab-pane" id="tab-video-file">
+                        <div class="form-group" style="margin-bottom: 0.75rem;">
+                            <label class="form-label" for="video-file-input">Seleccioná un archivo de video (MP4, WebM, MOV)</label>
+                            <input type="file" id="video-file-input" class="form-control" accept="video/mp4,video/webm,video/ogg,video/quicktime,.mp4,.webm,.ogg,.mov,.m4v">
+                            <small style="display: block; margin-top: 0.45rem; color: var(--color-text-muted); line-height: 1.5;">
+                                Tamaño máximo permitido por el servidor: <strong><?php echo htmlspecialchars(ini_get('upload_max_filesize')); ?></strong>. Para videos largos o pesados, te recomendamos subirlos a YouTube o Google Drive y usar la pestaña <em>Desde Enlace</em>.
+                            </small>
+                        </div>
+                        <div class="upload-progress-wrap" id="video-upload-progress">
+                            <div class="upload-progress-bar-bg">
+                                <div class="upload-progress-bar-fill" id="video-progress-fill"></div>
+                            </div>
+                            <div class="upload-progress-text" id="video-progress-text">Subiendo video... 0%</div>
+                        </div>
+                        <div id="video-file-error" style="display:none; color: #dc2626; font-size: 0.85rem; margin-top: 0.75rem; font-weight: 500;"></div>
+                        <div style="display: flex; justify-content: flex-end; gap: 0.75rem; margin-top: 1.25rem;">
+                            <button type="button" class="btn btn-outline btn-sm video-modal-cancel">Cancelar</button>
+                            <button type="button" class="btn btn-primary btn-sm" id="btn-confirm-video-file">Subir e Insertar Video</button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
         <script>
+            // Registrar Blot personalizado para videos HTML5 (<video controls>) en Quill 2
+            (function() {
+                const BlockEmbed = Quill.import('blots/block/embed');
+                class Html5VideoBlot extends BlockEmbed {
+                    static create(url) {
+                        const node = super.create();
+                        node.setAttribute('src', url);
+                        node.setAttribute('controls', '');
+                        node.setAttribute('playsinline', '');
+                        node.setAttribute('preload', 'metadata');
+                        return node;
+                    }
+                    static value(node) {
+                        return node.getAttribute('src');
+                    }
+                }
+                Html5VideoBlot.blotName = 'html5video';
+                Html5VideoBlot.tagName = 'video';
+                Html5VideoBlot.className = 'ql-html5-video';
+                Quill.register(Html5VideoBlot);
+            })();
+
             // Lógica de selección múltiple de Público
             document.addEventListener('DOMContentLoaded', function() {
                 const checks = document.querySelectorAll('.input-pub-check');
@@ -976,13 +1258,13 @@ if ($is_logged) {
                         ['bold', 'italic', 'underline', 'strike'],
                         [{ 'color': [] }, { 'background': [] }],
                         [{ 'list': 'ordered'}, { 'list': 'bullet' }],
-                        ['link', 'image'],
+                        ['link', 'image', 'video'],
                         ['clean']
                     ];
 
                     const quill = new Quill('#editor-container', {
                         theme: 'snow',
-                        placeholder: 'Escribí aquí los detalles de la noticia. Podés insertar imágenes en el texto, dar formato, crear listas y enlaces...',
+                        placeholder: 'Escribí aquí los detalles de la noticia. Podés insertar imágenes y videos en el texto, dar formato, crear listas y enlaces...',
                         modules: {
                             toolbar: toolbarOptions
                         }
@@ -1030,16 +1312,213 @@ if ($is_logged) {
                         };
                     }
 
-                    // Asignar al botón de imagen de la barra de herramientas de Quill
+                    // --- LÓGICA DEL MODAL DE VIDEOS ---
+                    const videoModal = document.getElementById('video-modal');
+                    const videoModalClose = document.getElementById('video-modal-close');
+                    const videoTabBtns = document.querySelectorAll('.video-tab-btn');
+                    const videoTabPanes = document.querySelectorAll('.video-tab-pane');
+                    const videoUrlInput = document.getElementById('video-url-input');
+                    const videoUrlError = document.getElementById('video-url-error');
+                    const btnConfirmVideoUrl = document.getElementById('btn-confirm-video-url');
+                    const videoFileInput = document.getElementById('video-file-input');
+                    const videoFileError = document.getElementById('video-file-error');
+                    const btnConfirmVideoFile = document.getElementById('btn-confirm-video-file');
+                    const videoProgressWrap = document.getElementById('video-upload-progress');
+                    const videoProgressFill = document.getElementById('video-progress-fill');
+                    const videoProgressText = document.getElementById('video-progress-text');
+
+                    let savedVideoRange = null;
+                    let activeUploadXhr = null;
+
+                    function openVideoModal() {
+                        savedVideoRange = quill.getSelection(true) || { index: quill.getLength() };
+                        videoUrlInput.value = '';
+                        videoUrlError.style.display = 'none';
+                        videoFileInput.value = '';
+                        videoFileError.style.display = 'none';
+                        videoProgressWrap.style.display = 'none';
+                        videoProgressFill.style.width = '0%';
+                        btnConfirmVideoFile.disabled = false;
+                        btnConfirmVideoFile.textContent = 'Subir e Insertar Video';
+                        videoModal.classList.add('open');
+                        setTimeout(() => videoUrlInput.focus(), 50);
+                    }
+
+                    function closeVideoModal() {
+                        if (activeUploadXhr) {
+                            activeUploadXhr.abort();
+                            activeUploadXhr = null;
+                        }
+                        videoModal.classList.remove('open');
+                    }
+
+                    videoModalClose.addEventListener('click', closeVideoModal);
+                    document.querySelectorAll('.video-modal-cancel').forEach(btn => {
+                        btn.addEventListener('click', closeVideoModal);
+                    });
+                    videoModal.addEventListener('click', function(e) {
+                        if (e.target === videoModal) closeVideoModal();
+                    });
+
+                    videoTabBtns.forEach(btn => {
+                        btn.addEventListener('click', function() {
+                            const target = this.getAttribute('data-tab');
+                            videoTabBtns.forEach(b => b.classList.remove('active'));
+                            videoTabPanes.forEach(p => p.classList.remove('active'));
+                            this.classList.add('active');
+                            document.getElementById(target).classList.add('active');
+                        });
+                    });
+
+                    // Parsear URL de YouTube, Vimeo, Google Drive o video directo
+                    function parseVideoSource(rawUrl) {
+                        const url = rawUrl.trim();
+                        if (!url) return null;
+
+                        // Video directo (.mp4, .webm, .ogg, .mov, .m4v)
+                        if (/\.(mp4|webm|ogg|mov|m4v)(\?.*)?$/i.test(url)) {
+                            return { type: 'html5video', src: url };
+                        }
+
+                        // YouTube: watch?v=..., youtu.be/..., shorts/..., embed/...
+                        let ytMatch = url.match(/(?:youtube\.com\/(?:watch\?(?:.*&)?v=|embed\/|shorts\/|live\/)|youtu\.be\/)([a-zA-Z0-9_-]{11})/);
+                        if (ytMatch && ytMatch[1]) {
+                            return { type: 'video', src: 'https://www.youtube.com/embed/' + ytMatch[1] };
+                        }
+
+                        // Vimeo: vimeo.com/12345678 o player.vimeo.com/video/12345678
+                        let vimeoMatch = url.match(/(?:vimeo\.com\/(?:video\/)?|player\.vimeo\.com\/video\/)(\d+)/);
+                        if (vimeoMatch && vimeoMatch[1]) {
+                            return { type: 'video', src: 'https://player.vimeo.com/video/' + vimeoMatch[1] };
+                        }
+
+                        // Google Drive: drive.google.com/file/d/FILE_ID/view o open?id=FILE_ID
+                        let driveMatch = url.match(/drive\.google\.com\/file\/d\/([a-zA-Z0-9_-]+)/) || url.match(/drive\.google\.com\/open\?id=([a-zA-Z0-9_-]+)/);
+                        if (driveMatch && driveMatch[1]) {
+                            return { type: 'video', src: 'https://drive.google.com/file/d/' + driveMatch[1] + '/preview' };
+                        }
+
+                        // URL genérica http(s) para iframe
+                        if (/^https?:\/\//i.test(url)) {
+                            return { type: 'video', src: url };
+                        }
+
+                        return null;
+                    }
+
+                    function insertVideoIntoEditor(type, src) {
+                        const idx = savedVideoRange ? savedVideoRange.index : quill.getLength();
+                        quill.insertEmbed(idx, type, src, 'user');
+                        quill.insertText(idx + 1, '\n', 'user');
+                        quill.setSelection(idx + 2);
+                    }
+
+                    btnConfirmVideoUrl.addEventListener('click', function() {
+                        const raw = videoUrlInput.value.trim();
+                        const parsed = parseVideoSource(raw);
+                        if (!parsed) {
+                            videoUrlError.textContent = 'Por favor ingresá un enlace válido (por ejemplo, de YouTube, Vimeo o Google Drive).';
+                            videoUrlError.style.display = 'block';
+                            return;
+                        }
+                        videoUrlError.style.display = 'none';
+                        insertVideoIntoEditor(parsed.type, parsed.src);
+                        closeVideoModal();
+                    });
+
+                    videoUrlInput.addEventListener('keydown', function(e) {
+                        if (e.key === 'Enter') {
+                            e.preventDefault();
+                            btnConfirmVideoUrl.click();
+                        }
+                    });
+
+                    btnConfirmVideoFile.addEventListener('click', function() {
+                        const file = videoFileInput.files[0];
+                        if (!file) {
+                            videoFileError.textContent = 'Por favor seleccioná un archivo de video de tu computadora.';
+                            videoFileError.style.display = 'block';
+                            return;
+                        }
+
+                        videoFileError.style.display = 'none';
+                        videoProgressWrap.style.display = 'block';
+                        videoProgressFill.style.width = '0%';
+                        videoProgressText.textContent = 'Subiendo video... 0%';
+                        btnConfirmVideoFile.disabled = true;
+                        btnConfirmVideoFile.textContent = 'Subiendo...';
+
+                        const formData = new FormData();
+                        formData.append('video', file);
+
+                        const xhr = new XMLHttpRequest();
+                        activeUploadXhr = xhr;
+                        xhr.open('POST', 'index.php?action=upload_inline_video', true);
+
+                        xhr.upload.onprogress = function(e) {
+                            if (e.lengthComputable) {
+                                const pct = Math.round((e.loaded / e.total) * 100);
+                                videoProgressFill.style.width = pct + '%';
+                                videoProgressText.textContent = pct < 100
+                                    ? 'Subiendo video... ' + pct + '%'
+                                    : 'Procesando video en el servidor...';
+                            }
+                        };
+
+                        xhr.onload = function() {
+                            activeUploadXhr = null;
+                            btnConfirmVideoFile.disabled = false;
+                            btnConfirmVideoFile.textContent = 'Subir e Insertar Video';
+
+                            try {
+                                const data = JSON.parse(xhr.responseText);
+                                if (data.success && data.url) {
+                                    insertVideoIntoEditor('html5video', '../' + data.url);
+                                    closeVideoModal();
+                                } else {
+                                    videoProgressWrap.style.display = 'none';
+                                    videoFileError.textContent = data.error || 'No se pudo subir el video.';
+                                    videoFileError.style.display = 'block';
+                                }
+                            } catch (err) {
+                                videoProgressWrap.style.display = 'none';
+                                videoFileError.textContent = 'Error inesperado al subir el video. Es posible que el archivo supere el límite del servidor.';
+                                videoFileError.style.display = 'block';
+                            }
+                        };
+
+                        xhr.onerror = function() {
+                            activeUploadXhr = null;
+                            btnConfirmVideoFile.disabled = false;
+                            btnConfirmVideoFile.textContent = 'Subir e Insertar Video';
+                            videoProgressWrap.style.display = 'none';
+                            videoFileError.textContent = 'Error de conexión al intentar subir el video.';
+                            videoFileError.style.display = 'block';
+                        };
+
+                        xhr.send(formData);
+                    });
+
+                    // Asignar handlers a la barra de herramientas de Quill
                     quill.getModule('toolbar').addHandler('image', function() {
                         uploadAndInsertImage();
                     });
+                    quill.getModule('toolbar').addHandler('video', function() {
+                        openVideoModal();
+                    });
 
-                    // Asignar al botón destacado "Insertar Imagen"
+                    // Asignar a los botones destacados
                     const btnInsertImg = document.getElementById('btn-insert-image');
                     if (btnInsertImg) {
                         btnInsertImg.addEventListener('click', function() {
                             uploadAndInsertImage();
+                        });
+                    }
+
+                    const btnInsertVid = document.getElementById('btn-insert-video');
+                    if (btnInsertVid) {
+                        btnInsertVid.addEventListener('click', function() {
+                            openVideoModal();
                         });
                     }
 
