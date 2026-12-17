@@ -591,6 +591,51 @@
                         Descargar
                     </span>
                 </a>
+
+                <!-- Res CD 264.26 DESIGNACIONES DOCENTES REGULARES 2027 -->
+                <a href="https://drive.google.com/file/d/13M3JX2-eXnfv-kcCeHN-wRBH0JjCNUO9/view?usp=sharing" class="download-doc-card" target="_blank" rel="noopener noreferrer">
+                    <div class="download-doc-info">
+                        <svg class="download-doc-icon" width="22" height="22" fill="none" stroke="#e74c3c" stroke-width="2" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M7 21h10a2 2 0 002-2V9.414a1 1 0 00-.293-.707l-5.414-5.414A1 1 0 0012.586 3H7a2 2 0 00-2 2v14a2 2 0 002 2z"></path>
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M9 17h6M9 13h6M9 9h3"></path>
+                        </svg>
+                        <span class="download-doc-name">Res CD 264.26 DESIGNACIONES DOCENTES REGULARES 2027</span>
+                    </div>
+                    <span class="download-doc-btn">
+                        <svg width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"/></svg>
+                        Descargar
+                    </span>
+                </a>
+
+                <!-- Res CD 265.26 DESIGNACIONES DOCENTES INTERINOS SUPLENTES 2027 -->
+                <a href="https://drive.google.com/file/d/1c-XcC7C-1BRBZidEbLdowH3NY58T3xK7/view?usp=sharing" class="download-doc-card" target="_blank" rel="noopener noreferrer">
+                    <div class="download-doc-info">
+                        <svg class="download-doc-icon" width="22" height="22" fill="none" stroke="#e74c3c" stroke-width="2" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M7 21h10a2 2 0 002-2V9.414a1 1 0 00-.293-.707l-5.414-5.414A1 1 0 0012.586 3H7a2 2 0 00-2 2v14a2 2 0 002 2z"></path>
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M9 17h6M9 13h6M9 9h3"></path>
+                        </svg>
+                        <span class="download-doc-name">Res CD 265.26 DESIGNACIONES DOCENTES INTERINOS SUPLENTES 2027</span>
+                    </div>
+                    <span class="download-doc-btn">
+                        <svg width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"/></svg>
+                        Descargar
+                    </span>
+                </a>
+
+                <!-- Res CD 266.26 DESIGNACIONES DOCENTES FORTALECIMIENTO 2027 -->
+                <a href="https://drive.google.com/file/d/1QkAxtmIo5FjO1IQWFO0biB2WHv-TmD1m/view?usp=sharing" class="download-doc-card" target="_blank" rel="noopener noreferrer">
+                    <div class="download-doc-info">
+                        <svg class="download-doc-icon" width="22" height="22" fill="none" stroke="#e74c3c" stroke-width="2" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M7 21h10a2 2 0 002-2V9.414a1 1 0 00-.293-.707l-5.414-5.414A1 1 0 0012.586 3H7a2 2 0 00-2 2v14a2 2 0 002 2z"></path>
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M9 17h6M9 13h6M9 9h3"></path>
+                        </svg>
+                        <span class="download-doc-name">Res CD 266.26 DESIGNACIONES DOCENTES FORTALECIMIENTO 2027</span>
+                    </div>
+                    <span class="download-doc-btn">
+                        <svg width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"/></svg>
+                        Descargar
+                    </span>
+                </a>
             </div>
         </section>
 
